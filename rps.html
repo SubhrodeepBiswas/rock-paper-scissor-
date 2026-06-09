@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rock Paper Scissors</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0d1a;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 520px;
+    background: #13131f;
+    border: 1px solid #2a2a45;
+    border-radius: 20px;
+    padding: 32px 28px;
+    box-shadow: 0 0 60px rgba(0,255,255,0.06);
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+    text-align: center;
+    color: #00e5ff;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #555577;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  /* Scoreboard */
+  .scoreboard {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0d0d1a;
+    border: 1px solid #1e1e38;
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+  }
+
+  .score-block { text-align: center; }
+  .score-block .label {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #555577;
+    margin-bottom: 4px;
+  }
+  .score-block .value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 900;
+  }
+  .score-block.player .value { color: #00e5ff; }
+  .score-block.draws .value { color: #ffd700; }
+  .score-block.computer .value { color: #ff4d7d; }
+
+  /* Arena */
+  .arena {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .combatant {
+    flex: 1;
+    text-align: center;
+  }
+
+  .combatant .name {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #555577;
+    margin-bottom: 6px;
+  }
+
+  .emoji-box {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto;
+    background: #0d0d1a;
+    border: 2px solid #1e1e38;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .emoji-box.win {
+    border-color: #00e5ff;
+    box-shadow: 0 0 18px rgba(0,229,255,0.3);
+  }
+  .emoji-box.lose {
+    border-color: #ff4d7d;
+    box-shadow: 0 0 18px rgba(255,77,125,0.2);
+  }
+  .emoji-box.draw {
+    border-color: #ffd700;
+    box-shadow: 0 0 18px rgba(255,215,0,0.2);
+  }
+
+  .vs-divider {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 0.9rem;
+    color: #ffd700;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  /* Result */
+  .result {
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    height: 28px;
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+    transition: color 0.3s;
+  }
+  .result.win   { color: #00e5ff; }
+  .result.lose  { color: #ff4d7d; }
+  .result.draw  { color: #ffd700; }
+  .result.idle  { color: #555577; }
+
+  /* Countdown */
+  .countdown-wrap {
+    text-align: center;
+    margin-bottom: 16px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .countdown-ring {
+    position: relative;
+    width: 52px;
+    height: 52px;
+  }
+
+  .countdown-ring svg {
+    transform: rotate(-90deg);
+  }
+
+  .countdown-ring .track {
+    fill: none;
+    stroke: #1e1e38;
+    stroke-width: 4;
+  }
+
+  .countdown-ring .progress {
+    fill: none;
+    stroke: #00e5ff;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 126;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 0.9s linear, stroke 0.3s;
+  }
+
+  .countdown-number {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: #00e5ff;
+  }
+
+  /* Buttons */
+  .choice-buttons {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .choice-btn {
+    flex: 1;
+    padding: 14px 8px;
+    border: 2px solid #1e1e38;
+    border-radius: 12px;
+    background: #0d0d1a;
+    color: #fff;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .choice-btn .btn-label {
+    font-size: 0.6rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #555577;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: #00e5ff;
+    box-shadow: 0 0 14px rgba(0,229,255,0.2);
+    transform: translateY(-2px);
+  }
+
+  .choice-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-play-again, .btn-reset {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.18s;
+    border: none;
+  }
+
+  .btn-play-again {
+    background: #00e5ff;
+    color: #0d0d1a;
+  }
+  .btn-play-again:hover { background: #33ecff; transform: translateY(-1px); }
+  .btn-play-again:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  .btn-reset {
+    background: transparent;
+    border: 2px solid #1e1e38;
+    color: #555577;
+  }
+  .btn-reset:hover { border-color: #ff4d7d; color: #ff4d7d; transform: translateY(-1px); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Rock · Paper · Scissors</h1>
+  <p class="subtitle">Best of ∞</p>
+
+  <!-- Scoreboard -->
+  <div class="scoreboard">
+    <div class="score-block player">
+      <div class="label">You</div>
+      <div class="value" id="player-score">0</div>
+    </div>
+    <div class="score-block draws">
+      <div class="label">Draws</div>
+      <div class="value" id="draws-score">0</div>
+    </div>
+    <div class="score-block computer">
+      <div class="label">CPU</div>
+      <div class="value" id="cpu-score">0</div>
+    </div>
+  </div>
+
+  <!-- Arena -->
+  <div class="arena">
+    <div class="combatant">
+      <div class="name">You</div>
+      <div class="emoji-box" id="player-box">❔</div>
+    </div>
+    <div class="vs-divider">VS</div>
+    <div class="combatant">
+      <div class="name">CPU</div>
+      <div class="emoji-box" id="cpu-box">❔</div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="result idle" id="result-label">Make your move</div>
+
+  <!-- Countdown -->
+  <div class="countdown-wrap" id="countdown-wrap" style="display:none;">
+    <div class="countdown-ring">
+      <svg viewBox="0 0 44 44" width="52" height="52">
+        <circle class="track" cx="22" cy="22" r="20"/>
+        <circle class="progress" id="ring-progress" cx="22" cy="22" r="20"/>
+      </svg>
+      <div class="countdown-number" id="countdown-number">3</div>
+    </div>
+  </div>
+
+  <!-- Choice Buttons -->
+  <div class="choice-buttons">
+    <button class="choice-btn" id="btn-rock" onclick="startCountdown('rock')">
+      🪨<span class="btn-label">Rock</span>
+    </button>
+    <button class="choice-btn" id="btn-paper" onclick="startCountdown('paper')">
+      📄<span class="btn-label">Paper</span>
+    </button>
+    <button class="choice-btn" id="btn-scissors" onclick="startCountdown('scissors')">
+      ✂️<span class="btn-label">Scissors</span>
+    </button>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="action-buttons">
+    <button class="btn-play-again" id="btn-play-again" onclick="playAgain()" disabled>▶ Play Again</button>
+    <button class="btn-reset" onclick="resetGame()">↺ Reset</button>
+  </div>
+</div>
+
+<script>
+  const EMOJIS = { rock: '🪨', paper: '📄', scissors: '✂️' };
+  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  const CIRCUMFERENCE = 2 * Math.PI * 20; // ~125.66
+
+  let playerScore = 0, cpuScore = 0, draws = 0;
+  let countdownTimer = null;
+  let pendingChoice = null;
+
+  const playerBox = document.getElementById('player-box');
+  const cpuBox = document.getElementById('cpu-box');
+  const resultLabel = document.getElementById('result-label');
+  const countdownWrap = document.getElementById('countdown-wrap');
+  const countdownNumber = document.getElementById('countdown-number');
+  const ringProgress = document.getElementById('ring-progress');
+  const btnPlayAgain = document.getElementById('btn-play-again');
+  const choiceBtns = document.querySelectorAll('.choice-btn');
+
+  function setChoiceBtnsDisabled(state) {
+    choiceBtns.forEach(b => b.disabled = state);
+  }
+
+  function startCountdown(choice) {
+    if (pendingChoice) return;
+    pendingChoice = choice;
+
+    // Show pending in player box
+    playerBox.textContent = EMOJIS[choice];
+    playerBox.className = 'emoji-box';
+    cpuBox.textContent = '🤔';
+    cpuBox.className = 'emoji-box';
+    resultLabel.textContent = 'Locking in…';
+    resultLabel.className = 'result idle';
+
+    setChoiceBtnsDisabled(true);
+    btnPlayAgain.disabled = true;
+
+    // Show countdown ring
+    countdownWrap.style.display = 'flex';
+    ringProgress.style.strokeDasharray = CIRCUMFERENCE;
+    ringProgress.style.strokeDashoffset = 0;
+    ringProgress.style.stroke = '#00e5ff';
+
+    let count = 3;
+    countdownNumber.textContent = count;
+
+    // Force reflow so transition fires on first tick
+    void ringProgress.getBoundingClientRect();
+    ringProgress.style.strokeDashoffset = CIRCUMFERENCE / 3;
+
+    countdownTimer = setInterval(() => {
+      count--;
+      countdownNumber.textContent = count;
+      if (count > 0) {
+        ringProgress.style.strokeDashoffset = CIRCUMFERENCE - (count / 3) * CIRCUMFERENCE;
+      } else {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        countdownWrap.style.display = 'none';
+        resolveRound();
+      }
+    }, 1000);
+  }
+
+  function resolveRound() {
+    const player = pendingChoice;
+    const cpu = ['rock', 'paper', 'scissors'][Math.floor(Math.random() * 3)];
+    pendingChoice = null;
+
+    playerBox.textContent = EMOJIS[player];
+    cpuBox.textContent = EMOJIS[cpu];
+
+    let outcome, resultText;
+    if (player === cpu) {
+      outcome = 'draw';
+      resultText = "It's a Draw!";
+      draws++;
+    } else if (BEATS[player] === cpu) {
+      outcome = 'win';
+      resultText = 'You Win! 🎉';
+      playerScore++;
+    } else {
+      outcome = 'lose';
+      resultText = 'CPU Wins 🤖';
+      cpuScore++;
+    }
+
+    playerBox.className = `emoji-box ${outcome === 'win' ? 'win' : outcome === 'lose' ? 'lose' : 'draw'}`;
+    cpuBox.className    = `emoji-box ${outcome === 'lose' ? 'win' : outcome === 'win' ? 'lose' : 'draw'}`;
+    resultLabel.textContent = resultText;
+    resultLabel.className   = `result ${outcome}`;
+
+    document.getElementById('player-score').textContent = playerScore;
+    document.getElementById('cpu-score').textContent    = cpuScore;
+    document.getElementById('draws-score').textContent  = draws;
+
+    btnPlayAgain.disabled = false;
+    // Keep choice buttons disabled until Play Again is pressed
+  }
+
+  function playAgain() {
+    playerBox.textContent = '❔';
+    cpuBox.textContent = '❔';
+    playerBox.className = 'emoji-box';
+    cpuBox.className = 'emoji-box';
+    resultLabel.textContent = 'Make your move';
+    resultLabel.className = 'result idle';
+    btnPlayAgain.disabled = true;
+    setChoiceBtnsDisabled(false);
+  }
+
+  function resetGame() {
+    // Cancel any running countdown
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+    countdownWrap.style.display = 'none';
+    pendingChoice = null;
+
+    playerScore = cpuScore = draws = 0;
+    document.getElementById('player-score').textContent = 0;
+    document.getElementById('cpu-score').textContent    = 0;
+    document.getElementById('draws-score').textContent  = 0;
+
+    playerBox.textContent = '❔';
+    cpuBox.textContent = '❔';
+    playerBox.className = 'emoji-box';
+    cpuBox.className = 'emoji-box';
+    resultLabel.textContent = 'Make your move';
+    resultLabel.className = 'result idle';
+    btnPlayAgain.disabled = true;
+    setChoiceBtnsDisabled(false);
+  }
+</script>
+</body>
+</html>
